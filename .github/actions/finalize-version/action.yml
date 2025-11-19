@@ -1,0 +1,36 @@
+name: 'Finalize Version'
+description: 'Convert RC or Beta-RC version to final version'
+
+inputs:
+  rc_version:
+    description: 'RC or Beta-RC version to finalize (e.g. 1.2.3-rc.4 or 1.2.3-beta-rc.4)'
+    required: true
+
+outputs:
+  final_version:
+    description: 'Final version (e.g. 1.2.3 or 1.2.3-beta)'
+    value: ${{ steps.calc.outputs.final_version }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Calculate final version
+      id: calc
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        ver="${{ inputs.rc_version }}"
+
+        # Strip -rc.X suffix from beta-rc versions (1.2.3-beta-rc.4 -> 1.2.3-beta)
+        if [[ "$ver" =~ ^([0-9]+\.[0-9]+\.[0-9]+)-beta-rc\.[0-9]+$ ]]; then
+          final="${BASH_REMATCH[1]}-beta"
+        # Strip -rc.X suffix from regular rc versions (1.2.3-rc.4 -> 1.2.3)
+        elif [[ "$ver" =~ ^([0-9]+\.[0-9]+\.[0-9]+)-rc\.[0-9]+$ ]]; then
+          final="${BASH_REMATCH[1]}"
+        else
+          final="$ver"
+        fi
+
+        echo "final_version=$final" >> $GITHUB_OUTPUT
+        echo "Finalized version: $ver -> $final"
